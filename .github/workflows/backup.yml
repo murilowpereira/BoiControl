@@ -10,6 +10,10 @@
 #   variable FIREBASE_PROJECT_ID       ID do projeto de produção
 #
 # Para abrir um backup: gpg --decrypt boicontrol-AAAA-MM-DD.json.gpg > backup.json
+#
+# O GitHub desativa workflows agendados de repositório público após 60 dias sem
+# atividade no repositório. O job "manter-ativo" reativa este workflow pela API
+# a cada execução (sem commit), o que zera essa contagem.
 name: Backup do Firestore
 
 on:
@@ -21,6 +25,16 @@ permissions:
   contents: read
 
 jobs:
+  manter-ativo:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Reativar este workflow (evita a desativação por inatividade)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/backup.yml/enable"
+
   backup:
     runs-on: ubuntu-latest
     steps:
